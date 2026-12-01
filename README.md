@@ -2,15 +2,17 @@
 
 [![Tests](https://github.com/gbeminiyiprecious721-cmd/InsightAgent-AI-Portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/gbeminiyiprecious721-cmd/InsightAgent-AI-Portfolio/actions/workflows/tests.yml)
 
-InsightAgent AI is a local-first analytics application for NYC Yellow Taxi data.
-It pairs deterministic SQL analytics with an "Ask AI" assistant that answers
-questions from approved project documents. An answer is shown only when every
-claim is backed by a verified citation.
+**An analytics assistant that would rather say nothing than show an unsupported answer.** InsightAgent AI answers questions about NYC Yellow Taxi data in two separate ways: SQL computes every metric, and a local language model explains approved project documents. Every claim the model makes must quote its source, and deterministic checks on numbers, negation, scope and completeness decide whether an answer is shown, shown as partial, or withheld.
 
-> **Status: local development preview, not production-ready.** It runs on one
-> machine, binds to loopback, and has no production authentication, deployment
-> configuration or independent validation of the AI assistant. Known
-> answer-verification defects are still being corrected.
+## What the trials show
+
+Three small live trials, each asking seven fixed questions (six the corpus can answer and one out of scope) through the real Ask AI page on a local `qwen3:8b` model:
+
+- **No unsupported claim was shown as verified** in any trial, and the out-of-scope question was refused every time.
+- **Trial 1:** one answer verified (correct but incomplete). **Trial 2:** one verified, one partial. **Trial 3:** four complete and correct, one partial, one wrongly withheld.
+- Trial 3 missed its target of five complete answers out of six, and the fix for the wrongly withheld answer is not yet validated in a live run.
+
+Seven questions, each run once and each displayed answer checked against its sources without an independent reviewer, show that the design works as intended, not that it is production quality. Details and limits: [docs/evaluation.md](docs/evaluation.md).
 
 ## The problem
 
@@ -23,6 +25,12 @@ rules. InsightAgent AI keeps the two roles apart:
 - **The language model only explains approved documents.** Every claim must
   quote its source. Claims that fail verification are withheld rather than
   shown.
+
+## What this repository contains
+
+A public snapshot that runs on **synthetic data**: generated trips and zones, a generated Markdown corpus, and deterministic stand-ins for the model. The private development build is ahead of it and holds the real January 2025 data (3,475,204 recorded trips) and the live-model trials. You can run the unit tests and the citation-and-abstention fixture without PostgreSQL, Ollama or a network connection; see [Install and run](#install-and-run).
+
+> **Status: local development preview, not production-ready.** One machine, loopback only, no production authentication or deployment, no independent validation of the assistant, and answer-verification defects still being corrected.
 
 ## Six workspaces
 
@@ -38,18 +46,6 @@ stands in each.
 | Ask AI | Questions answered from approved documents, with verified citations | Citation and abstention test fixture; live model disabled | Working; controlled live-model trials |
 | Trip Analytics | Distance, duration, fares, tips, payment methods and outliers | Placeholder page | Working on real data |
 | Document Intelligence | Browse the approved document corpus and hand questions to Ask AI | Placeholder page | Working |
-
-## Screenshots
-
-These come from the **local development build** (browser checks, 29 November
-2026). They are not produced by this repository's synthetic demo, which has a
-simpler interface and placeholder pages for two workspaces.
-
-| Executive Overview: real January 2025 data | Geographic Intelligence: real January 2025 data |
-|---|---|
-| ![Executive Overview showing 3,475,204 recorded trips, signed fares and tips, and daily, hourly and weekday charts](docs/screenshots/dev-build-executive-overview.png) | ![Geographic Intelligence with a pickup-zone map and the top 10 pickup zones](docs/screenshots/dev-build-geographic-intelligence.png) |
-| **Trip Analytics: real January 2025 data** | **Ask AI: synthetic test mode, no live model** |
-| ![Trip Analytics showing the distance distribution, percentiles and excluded records](docs/screenshots/dev-build-trip-analytics.png) | ![Ask AI showing one verified answer with its source and one question with no verified evidence](docs/screenshots/dev-build-ask-ai-synthetic.png) |
 
 ## Architecture
 
@@ -85,6 +81,18 @@ the citation and abstention path runs without Ollama or a downloaded model. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the snapshot's component
 diagram.
 
+## Screenshots
+
+These come from the **local development build** (browser checks, 29 November
+2026). They are not produced by this repository's synthetic demo, which has a
+simpler interface and placeholder pages for two workspaces.
+
+| Executive Overview: real January 2025 data | Geographic Intelligence: real January 2025 data |
+|---|---|
+| ![Executive Overview showing 3,475,204 recorded trips, signed fares and tips, and daily, hourly and weekday charts](docs/screenshots/dev-build-executive-overview.png) | ![Geographic Intelligence with a pickup-zone map and the top 10 pickup zones](docs/screenshots/dev-build-geographic-intelligence.png) |
+| **Trip Analytics: real January 2025 data** | **Ask AI: synthetic test mode, no live model** |
+| ![Trip Analytics showing the distance distribution, percentiles and excluded records](docs/screenshots/dev-build-trip-analytics.png) | ![Ask AI showing one verified answer with its source and one question with no verified evidence](docs/screenshots/dev-build-ask-ai-synthetic.png) |
+
 ## Data: real, synthetic and live-model results
 
 | Kind | Where | What it covers |
@@ -109,7 +117,7 @@ include.
 | Development test suite | 447 passed, 1 skipped; six-workspace browser check 45/45 | 29 Nov 2026 | Development build |
 | Live-model trials (6 answerable questions and 1 out of scope each) | Trial 1: 1 verified (correct but incomplete). Trial 2: 1 verified, 1 partial. Trial 3: 4 complete and correct, 1 partial, 1 wrongly withheld. The out-of-scope question was refused every time | 30 Nov 2026 | Development build, local `qwen3:8b` |
 | Unsupported claims shown as verified in those trials | 0 | 30 Nov 2026 | Development build; each displayed answer checked against its sources (not an independent review) |
-| This repository's test suite | 109 passed | 30 Nov 2026 | Apple Silicon macOS, Python 3.12, with no PostgreSQL, Ollama or network access |
+| This repository's test suite | 136 passed, 1 expected failure (a documented gap) | 1 Dec 2026 | The pinned lock on macOS (arm64), Python 3.14, with no PostgreSQL, Ollama or network access; CI runs Python 3.12 on Ubuntu |
 
 Trial 3 missed its target of 5 complete answers out of 6. A correction for the
 wrongly withheld answer is under review and has not been validated in a live
@@ -170,9 +178,9 @@ request:
 - Ubuntu, Python 3.12, the pinned `requirements-portfolio.lock`;
 - `pytest tests/unit`.
 
-All 109 unit tests are portable. Database access is mocked and the RAG test uses
+All 137 unit tests (136 passing, plus one strict expected failure that documents a known gap in the claim checks) are portable. Database access is mocked and the RAG test uses
 fixtures, so no test needs PostgreSQL, Ollama, private paths or evaluation data.
-**No test is excluded.**
+**No test is excluded.** The queries behind each dashboard page run concurrently, so the tests that check them compare the set of queries, not their order.
 
 The dashboard launcher and browser checks are not part of CI, because they need
 a local PostgreSQL 18 and a browser.
