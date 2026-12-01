@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/gbeminiyiprecious721-cmd/InsightAgent-AI-Portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/gbeminiyiprecious721-cmd/InsightAgent-AI-Portfolio/actions/workflows/tests.yml)
 
-**An analytics assistant that would rather say nothing than show an unsupported answer.** InsightAgent AI answers questions about NYC Yellow Taxi data in two separate ways: SQL computes every metric, and a local language model explains approved project documents. Every claim the model makes must quote its source, and deterministic checks on numbers, negation, scope and completeness decide whether an answer is shown, shown as partial, or withheld.
+**An analytics assistant designed to withhold any answer it cannot verify against approved documents, with its failures measured and published.** InsightAgent AI answers questions about NYC Yellow Taxi data in two separate ways: SQL computes every metric, and a local language model explains approved project documents. Every claim the model makes must quote its source, and deterministic checks on numbers, negation, scope and completeness decide whether an answer is shown, shown as partial, or withheld.
 
 ## What the trials show
 
@@ -11,8 +11,9 @@ Three small live trials, each asking seven fixed questions (six the corpus can a
 - **No unsupported claim was shown as verified** in any trial, and the out-of-scope question was refused every time.
 - **Trial 1:** one answer verified (correct but incomplete). **Trial 2:** one verified, one partial. **Trial 3:** four complete and correct, one partial, one wrongly withheld.
 - Trial 3 missed its target of five complete answers out of six, and the fix for the wrongly withheld answer is not yet validated in a live run.
+- **A separate held-out test of the claim checks (24 November 2026, 40 claim pairs, run once) failed 8 of its 14 gates**, including 7 of 16 contradicting claims accepted as supported by the deterministic support check. The trials above used development questions, so they are not a held-out result.
 
-Seven questions, each run once and each displayed answer checked against its sources without an independent reviewer, show that the design works as intended, not that it is production quality. Details and limits: [docs/evaluation.md](docs/evaluation.md).
+Seven questions, each run once and each displayed answer checked against its sources without an independent reviewer, show that the withhold-first design behaved as intended on these questions. They do not show that the checks are reliable, and the held-out test says they are not yet. Details and limits: [docs/evaluation.md](docs/evaluation.md).
 
 ## The problem
 
