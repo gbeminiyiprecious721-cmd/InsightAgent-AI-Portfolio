@@ -59,14 +59,20 @@ def test_reader_adapter_binds_zone_and_uses_named_queries(monkeypatch, tmp_path)
     assert str(config.passfile) not in repr(config)
     period = ReportingPeriod(date(2025, 1, 1))
     connect = MagicMock()
+    # The four trend queries run concurrently, so answer by query name rather than
+    # by call order (a list of side effects would hand answers to the wrong query).
+    responses = {
+        "kpi_summary": [{"recorded_trips": 3, "signed_fare_total": -2}],
+        "tips_by_payment": [
+            {"signed_recorded_tip_total": None},
+            {"signed_recorded_tip_total": 3},
+        ],
+        "daily_trips": [{"pickup_date": date(2025, 1, 1), "recorded_trips": 3}],
+        "hourly_trips": [{"pickup_hour": 0, "recorded_trips": 3}],
+        "weekday_trips": [{"iso_weekday": 3, "recorded_trips": 3}],
+    }
     named = MagicMock(
-        side_effect=[
-            [{"recorded_trips": 3, "signed_fare_total": -2}],
-            [{"signed_recorded_tip_total": None}, {"signed_recorded_tip_total": 3}],
-            [{"pickup_date": date(2025, 1, 1), "recorded_trips": 3}],
-            [{"pickup_hour": 0, "recorded_trips": 3}],
-            [{"iso_weekday": 3, "recorded_trips": 3}],
-        ]
+        side_effect=lambda connection, name, period, **options: responses[name]
     )
     monkeypatch.setattr(data.psycopg, "connect", connect)
     monkeypatch.setattr(data, "run_query", named)
@@ -74,13 +80,11 @@ def test_reader_adapter_binds_zone_and_uses_named_queries(monkeypatch, tmp_path)
     args = connect.call_args.kwargs
     assert args["user"] == "insightagent_reader" and args["dbname"] == "insightagent_ai"
     assert args["require_auth"] == "scram-sha-256" and "password" not in args
-    assert [call.args[1:] for call in named.call_args_list] == [
-        ("kpi_summary", period),
-        ("tips_by_payment", period),
-        ("daily_trips", period),
-        ("hourly_trips", period),
-        ("weekday_trips", period),
-    ]
+    # kpi_summary runs first on its own; the other four run concurrently, so only
+    # the set of queries is checked, not their order.
+    assert named.call_args_list[0].args[1] == "kpi_summary"
+    assert sorted(call.args[1] for call in named.call_args_list) == sorted(responses)
+    assert all(call.args[2] == period for call in named.call_args_list)
     assert all(call.kwargs["pickup_zone"] == 161 for call in named.call_args_list)
 
 

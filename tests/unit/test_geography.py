@@ -261,14 +261,17 @@ def test_adapter_uses_named_queries_with_bound_filters(monkeypatch, tmp_path):
     )
     assert result.recorded_trips == 100
     calls = {call.args[1]: call.kwargs for call in named.call_args_list}
-    assert list(calls) == [
-        "kpi_summary",
-        "top_pickup_zones",
-        "signed_fares_by_zone",
-        "borough_flows",
-        "zone_pair_flows",
-        "zone_flows",
-    ]
+    # The queries run concurrently, so call order is not defined: check the set.
+    assert sorted(calls) == sorted(
+        [
+            "kpi_summary",
+            "top_pickup_zones",
+            "signed_fares_by_zone",
+            "borough_flows",
+            "zone_pair_flows",
+            "zone_flows",
+        ]
+    )
     assert all(call.args[2] == period for call in named.call_args_list)
     assert calls["zone_pair_flows"] | {} == {
         "pickup_borough": "Manhattan",
