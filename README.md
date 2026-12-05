@@ -4,6 +4,14 @@
 
 **An analytics assistant designed to withhold any answer it cannot verify against approved documents, with its failures measured and published.** InsightAgent AI answers questions about NYC Yellow Taxi data in two separate ways: SQL computes every metric, and a local language model explains approved project documents. Every claim the model makes must quote its source, and deterministic checks on numbers, negation, scope and completeness decide whether an answer is shown, shown as partial, or withheld.
 
+> **Portfolio status:** local development preview, not a public hosted application. The public repository runs on synthetic data; the development-build screenshots and trial results are separately labelled. The held-out claim-verification evaluation has known failures.
+
+![InsightAgent AI Executive Overview showing the NYC Yellow Taxi analytics dashboard](docs/screenshots/dev-build-executive-overview.png)
+
+*Executive Overview — screenshot from the local development build (29 November 2026), using validated January 2025 NYC Yellow Taxi data. This is a screenshot, not a live dashboard link.*
+
+**Start here:** [Dashboard screenshots](#screenshots) · [Architecture](#architecture) · [Evaluation and limitations](docs/evaluation.md) · [Run the synthetic snapshot](#install-and-run)
+
 ## What the trials show
 
 Three small live trials, each asking seven fixed questions (six the corpus can answer and one out of scope) through the real Ask AI page on a local `qwen3:8b` model:
